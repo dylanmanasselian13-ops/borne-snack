@@ -1,0 +1,1259 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Chez Anna — Commander</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   CHEZ ANNA — POS INTERFACE
+   Pour modifier les prix : cherchez "price:" dans le JS
+   Pour ajouter des photos : cherchez "img:" dans le JS
+   ============================================================ */
+
+  :root {
+    --cream: #111111;
+    --warm-white: #1A1A1A;
+    --orange: #E8602C;
+    --orange-light: #F28057;
+    --orange-pale: #2A1A10;
+    --brown: #F0EDE8;
+    --brown-mid: #A09890;
+    --brown-light: #606060;
+    --green: #2D7A4F;
+    --green-light: #0F2A1A;
+    --red: #E05555;
+    --red-light: #2A1010;
+    --shadow-soft: 0 4px 24px rgba(0,0,0,0.5);
+    --shadow-card: 0 2px 12px rgba(0,0,0,0.4);
+    --radius: 18px;
+    --radius-sm: 10px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--cream);
+    color: var(--brown);
+    height: 100dvh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ---- TOP BAR ---- */
+  .topbar {
+    background: #0A0A0A;
+    color: var(--cream);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+    height: 64px;
+    flex-shrink: 0;
+    z-index: 10;
+    border-bottom: 1px solid #2A2A2A;
+  }
+  .topbar-logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 26px;
+    font-weight: 900;
+    letter-spacing: -0.5px;
+    color: var(--cream);
+  }
+  .topbar-logo span { color: var(--orange-light); }
+  .topbar-sub { font-size: 13px; color: var(--brown-light); font-weight: 300; }
+  .kitchen-btn {
+    background: var(--orange);
+    color: white;
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 8px 18px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .kitchen-btn:hover { background: var(--orange-light); }
+
+  /* ---- MAIN LAYOUT ---- */
+  .main {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  /* ---- SIDEBAR CATEGORIES ---- */
+  .sidebar {
+    width: 130px;
+    background: #0A0A0A;
+    display: flex;
+    flex-direction: column;
+    padding: 16px 8px;
+    gap: 6px;
+    overflow-y: auto;
+    flex-shrink: 0;
+    border-right: 1px solid #2A2A2A;
+  }
+  .cat-btn {
+    background: none;
+    border: none;
+    color: var(--brown-light);
+    border-radius: var(--radius-sm);
+    padding: 12px 6px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 11px;
+    font-weight: 500;
+    transition: all 0.18s;
+    text-align: center;
+    line-height: 1.2;
+  }
+  .cat-btn .cat-icon { font-size: 26px; }
+  .cat-btn:hover { background: rgba(255,255,255,0.07); color: var(--cream); }
+  .cat-btn.active { background: var(--orange); color: white; }
+
+  /* ---- MENU AREA ---- */
+  .menu-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 16px;
+    background: var(--cream);
+  }
+  .menu-area::-webkit-scrollbar { width: 4px; }
+  .menu-area::-webkit-scrollbar-track { background: transparent; }
+  .menu-area::-webkit-scrollbar-thumb { background: var(--brown-light); border-radius: 4px; }
+
+  .category-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--brown);
+    margin-bottom: 14px;
+    padding-left: 2px;
+  }
+
+  .items-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+
+  .item-card {
+    background: var(--warm-white);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: var(--shadow-card);
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    border: 2px solid transparent;
+    display: flex;
+    flex-direction: column;
+  }
+  .item-card:active { transform: scale(0.97); }
+  .item-card:hover { box-shadow: var(--shadow-soft); border-color: var(--orange); }
+
+  /* Photo du produit */
+  .item-img-wrap {
+    width: 100%;
+    aspect-ratio: 4/3;
+    overflow: hidden;
+    background: #2A1A10;
+    position: relative;
+  }
+  .item-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.3s;
+  }
+  .item-card:hover .item-img { transform: scale(1.05); }
+  .item-img-fallback {
+    width: 100%; height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 48px; background: #2A1A10; color: #E8602C; font-weight: 900;
+  }
+  .item-body { padding: 10px 12px 12px; flex: 1; display: flex; flex-direction: column; gap: 4px; }
+  .item-name { font-weight: 600; font-size: 14px; line-height: 1.3; color: var(--brown); }
+  .item-desc { font-size: 11px; color: var(--brown-mid); line-height: 1.4; flex: 1; }
+  .item-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
+  .item-price { font-weight: 700; font-size: 15px; color: var(--orange); }
+  .item-add-btn {
+    background: var(--orange);
+    color: white;
+    border: none;
+    border-radius: 50%;
+    width: 28px; height: 28px;
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.15s;
+    flex-shrink: 0;
+  }
+  .item-add-btn:hover { background: var(--brown); }
+
+  /* ---- PANIER ---- */
+  .cart {
+    width: 290px;
+    background: #0A0A0A;
+    display: flex;
+    flex-direction: column;
+    border-left: 1px solid #2A2A2A;
+    flex-shrink: 0;
+  }
+  .cart-header {
+    padding: 18px 20px 14px;
+    border-bottom: 1px solid #2A2A2A;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .cart-title { font-family: 'Playfair Display', serif; font-size: 18px; font-weight: 700; }
+  .cart-count {
+    background: var(--orange);
+    color: white;
+    border-radius: 20px;
+    padding: 2px 10px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .cart-items { flex: 1; overflow-y: auto; padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; }
+  .cart-items::-webkit-scrollbar { width: 3px; }
+  .cart-items::-webkit-scrollbar-thumb { background: var(--brown-light); border-radius: 3px; }
+
+  .cart-item {
+    background: #222222;
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+  }
+  .cart-item-info { flex: 1; }
+  .cart-item-name { font-weight: 600; font-size: 13px; }
+  .cart-item-mods { font-size: 11px; color: var(--red); margin-top: 2px; line-height: 1.4; }
+  .cart-item-opts { font-size: 11px; color: var(--brown-mid); margin-top: 1px; }
+  .cart-item-price { font-weight: 700; font-size: 13px; color: var(--orange); white-space: nowrap; }
+  .cart-item-qty {
+    display: flex; align-items: center; gap: 6px;
+    background: #333;
+    border-radius: 20px;
+    padding: 2px 6px;
+    border: 1px solid #444;
+  }
+  .qty-btn {
+    background: none; border: none; cursor: pointer;
+    font-size: 16px; color: var(--brown); padding: 0 2px;
+    line-height: 1; display: flex; align-items: center;
+  }
+  .qty-val { font-size: 13px; font-weight: 700; min-width: 16px; text-align: center; }
+  .cart-delete { background: none; border: none; cursor: pointer; color: #555; font-size: 16px; padding: 2px; }
+  .cart-delete:hover { color: var(--red); }
+
+  .cart-empty { text-align: center; color: var(--brown-light); padding: 30px 16px; font-size: 14px; }
+  .cart-empty span { display: block; font-size: 36px; margin-bottom: 8px; }
+
+  .cart-footer {
+    padding: 14px 16px 18px;
+    border-top: 1px solid #2A2A2A;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .cart-total-row { display: flex; justify-content: space-between; align-items: center; }
+  .cart-total-label { font-size: 15px; font-weight: 500; }
+  .cart-total-amount { font-family: 'Playfair Display', serif; font-size: 22px; font-weight: 700; color: var(--orange); }
+
+  .pay-btns { display: flex; gap: 8px; }
+  .pay-btn {
+    flex: 1;
+    padding: 13px 8px;
+    border-radius: var(--radius-sm);
+    border: none;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    transition: all 0.18s;
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+  }
+  .pay-btn .pay-icon { font-size: 20px; }
+  .pay-btn.cash { background: #0F2A1A; color: #4CAF80; border: 1px solid #1a4a2a; }
+  .pay-btn.cash:hover { background: var(--green); color: white; }
+  .pay-btn.card { background: var(--orange); color: white; }
+  .pay-btn.card:hover { background: #c04d1e; }
+  .btn-clear { background: none; border: 1px solid #333; color: var(--brown-mid); border-radius: var(--radius-sm); padding: 8px; font-size: 12px; cursor: pointer; font-family: 'DM Sans', sans-serif; }
+  .btn-clear:hover { background: #2A1010; border-color: var(--red); color: var(--red); }
+
+  /* ============================================================
+     MODAL PERSONNALISATION
+  ============================================================ */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.75);
+    backdrop-filter: blur(4px);
+    z-index: 100;
+    display: none; align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: #1A1A1A;
+    border-radius: 24px;
+    width: 100%;
+    max-width: 480px;
+    max-height: 90dvh;
+    overflow-y: auto;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.7);
+    border: 1px solid #2A2A2A;
+    animation: modalIn 0.22s ease;
+  }
+  @keyframes modalIn {
+    from { transform: translateY(24px) scale(0.97); opacity: 0; }
+    to { transform: none; opacity: 1; }
+  }
+  .modal-img-wrap {
+    width: 100%; height: 200px; overflow: hidden;
+    background: #2A1A10; border-radius: 24px 24px 0 0;
+  }
+  .modal-img-photo {
+    width: 100%; height: 100%; object-fit: cover; display: block;
+  }
+  .modal-body { padding: 20px 22px 24px; }
+  .modal-name { font-family: 'Playfair Display', serif; font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+  .modal-desc { font-size: 13px; color: var(--brown-mid); margin-bottom: 18px; line-height: 1.5; }
+  .modal-section { margin-bottom: 18px; }
+  .modal-section-title { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--brown-mid); margin-bottom: 10px; }
+
+  .option-group { display: flex; flex-wrap: wrap; gap: 8px; }
+  .option-chip {
+    padding: 8px 14px;
+    border-radius: 20px;
+    border: 2px solid #333;
+    background: #222;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    transition: all 0.15s;
+    color: var(--brown);
+  }
+  .option-chip.selected { background: var(--orange); border-color: var(--orange); color: white; }
+  .option-chip.remove-chip { border-color: #333; color: var(--brown-mid); }
+  .option-chip.remove-chip.selected { background: var(--red); border-color: var(--red); color: white; }
+
+  .modal-footer { display: flex; gap: 10px; align-items: center; margin-top: 20px; }
+  .modal-qty { display: flex; align-items: center; gap: 10px; background: #222; border-radius: 20px; padding: 6px 14px; border: 1px solid #333; }
+  .modal-qty-btn { background: none; border: none; font-size: 22px; cursor: pointer; color: var(--brown); line-height: 1; }
+  .modal-qty-val { font-size: 17px; font-weight: 700; min-width: 24px; text-align: center; }
+  .modal-add-btn {
+    flex: 1;
+    background: var(--orange);
+    color: white;
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 14px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .modal-add-btn:hover { background: #c04d1e; }
+  .modal-close {
+    position: absolute; top: 14px; right: 14px;
+    background: rgba(0,0,0,0.6);
+    color: white;
+    border: none; border-radius: 50%;
+    width: 36px; height: 36px;
+    font-size: 20px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+    z-index: 10;
+  }
+
+  /* ============================================================
+     VUE CUISINE
+  ============================================================ */
+  .kitchen-view {
+    position: fixed; inset: 0;
+    background: #1a1a1a;
+    z-index: 200;
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .kitchen-view.open { display: flex; }
+  .kitchen-topbar {
+    background: #111;
+    padding: 16px 24px;
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 2px solid #333;
+  }
+  .kitchen-topbar-title { font-family: 'Playfair Display', serif; color: white; font-size: 22px; font-weight: 700; }
+  .kitchen-topbar-title span { color: var(--orange); }
+  .kitchen-close { background: #333; border: none; color: white; border-radius: 8px; padding: 8px 18px; cursor: pointer; font-size: 14px; font-family: 'DM Sans', sans-serif; font-weight: 600; }
+  .kitchen-close:hover { background: var(--orange); }
+
+  .kitchen-orders {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-content: flex-start;
+  }
+  .kitchen-order-card {
+    background: #222;
+    border-radius: 16px;
+    padding: 18px 20px;
+    min-width: 220px;
+    max-width: 280px;
+    border: 2px solid #333;
+    animation: orderIn 0.3s ease;
+  }
+  @keyframes orderIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: none; } }
+  .kitchen-order-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 28px;
+    font-weight: 900;
+    color: var(--orange);
+    margin-bottom: 12px;
+    border-bottom: 1px solid #333;
+    padding-bottom: 10px;
+  }
+  .kitchen-order-time { font-size: 12px; color: #666; margin-bottom: 2px; }
+  .kitchen-line { margin-bottom: 10px; }
+  .kitchen-line-name { color: white; font-size: 16px; font-weight: 600; }
+  .kitchen-line-qty { display: inline-block; background: var(--orange); color: white; border-radius: 4px; padding: 1px 7px; font-size: 12px; font-weight: 700; margin-right: 6px; }
+  .kitchen-line-mods { color: #FF6B6B; font-size: 13px; margin-top: 3px; padding-left: 4px; font-weight: 500; }
+  .kitchen-line-opts { color: #aaa; font-size: 12px; margin-top: 1px; padding-left: 4px; }
+  .kitchen-done-btn {
+    background: var(--green);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 16px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    width: 100%;
+    margin-top: 14px;
+    transition: background 0.15s;
+  }
+  .kitchen-done-btn:hover { background: #1f5c38; }
+  .kitchen-empty { color: #555; text-align: center; padding: 60px 20px; font-size: 18px; width: 100%; }
+
+  /* ============================================================
+     CONFIRMATION PAIEMENT
+  ============================================================ */
+  .confirm-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.8);
+    backdrop-filter: blur(6px);
+    z-index: 300;
+    display: none; align-items: center; justify-content: center;
+  }
+  .confirm-overlay.open { display: flex; }
+  .confirm-box {
+    background: #1A1A1A;
+    border: 1px solid #2A2A2A;
+    border-radius: 28px;
+    padding: 36px 32px;
+    max-width: 360px;
+    width: 90%;
+    text-align: center;
+    animation: modalIn 0.25s ease;
+    box-shadow: 0 24px 80px rgba(0,0,0,0.6);
+  }
+  .confirm-icon { font-size: 64px; margin-bottom: 16px; display: block; }
+  .confirm-title { font-family: 'Playfair Display', serif; font-size: 26px; font-weight: 700; margin-bottom: 8px; }
+  .confirm-num { font-size: 16px; color: var(--brown-mid); margin-bottom: 6px; }
+  .confirm-pay { font-size: 15px; font-weight: 600; color: var(--orange); margin-bottom: 24px; }
+  .confirm-close {
+    background: var(--orange);
+    color: white;
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 14px 32px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    width: 100%;
+  }
+
+  /* Responsive tablette paysage */
+  @media (max-width: 800px) {
+    .sidebar { width: 80px; }
+    .cat-btn { font-size: 9px; }
+    .cat-btn .cat-icon { font-size: 22px; }
+    .cart { width: 240px; }
+    .items-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+  }
+  @media (max-width: 600px) {
+    .main { flex-direction: column; }
+    .sidebar { width: 100%; flex-direction: row; height: 70px; padding: 6px 8px; overflow-x: auto; }
+    .cat-btn { min-width: 72px; flex-direction: row; gap: 6px; font-size: 12px; }
+    .cart { width: 100%; height: 220px; border-left: none; border-top: 1px solid #EADDD0; }
+    .menu-area { flex: none; height: calc(100dvh - 64px - 70px - 220px); }
+  }
+</style>
+</head>
+<body>
+
+<!-- ======= TOP BAR ======= -->
+<div class="topbar">
+  <div>
+    <div class="topbar-logo">Chez <span>Anna</span></div>
+    <div class="topbar-sub">Commande sur place</div>
+  </div>
+  <button class="kitchen-btn" onclick="window.open('/cuisine','_blank')">🍳 Vue Cuisine</button>
+</div>
+
+<!-- ======= MAIN ======= -->
+<div class="main">
+
+  <!-- SIDEBAR -->
+  <nav class="sidebar" id="sidebar"></nav>
+
+  <!-- MENU -->
+  <section class="menu-area" id="menuArea"></section>
+
+  <!-- PANIER -->
+  <aside class="cart">
+    <div class="cart-header">
+      <span class="cart-title">Mon Panier</span>
+      <span class="cart-count" id="cartCount">0</span>
+    </div>
+    <div class="cart-items" id="cartItems">
+      <div class="cart-empty"><span>🛒</span>Votre panier est vide</div>
+    </div>
+    <div class="cart-footer">
+      <div class="cart-total-row">
+        <span class="cart-total-label">Total</span>
+        <span class="cart-total-amount" id="cartTotal">0,00 €</span>
+      </div>
+      <div class="pay-btns">
+        <button class="pay-btn cash" onclick="askPrenom('cash')">
+          <span class="pay-icon">💵</span>Espèces
+        </button>
+        <button class="pay-btn card" onclick="askPrenom('card')">
+          <span class="pay-icon">💳</span>Carte
+        </button>
+      </div>
+      <button class="btn-clear" onclick="clearCart()">🗑 Vider le panier</button>
+    </div>
+  </aside>
+
+</div>
+
+<!-- ======= MODAL PERSONNALISATION ======= -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal" id="modalBox" style="position:relative;">
+    <button class="modal-close" onclick="closeModalDirect()">✕</button>
+    <div id="modalContent"></div>
+  </div>
+</div>
+
+<!-- ======= VUE CUISINE ======= -->
+<div class="kitchen-view" id="kitchenView">
+  <div class="kitchen-topbar">
+    <div class="kitchen-topbar-title">🍳 Cuisine — <span>Chez Anna</span></div>
+    <button class="kitchen-close" onclick="closeKitchen()">✕ Fermer</button>
+  </div>
+  <div class="kitchen-orders" id="kitchenOrders"></div>
+</div>
+
+<!-- ======= SAISIE PRÉNOM ======= -->
+<div class="confirm-overlay" id="prenomOverlay">
+  <div class="confirm-box" style="max-width:420px;">
+    <span class="confirm-icon">👤</span>
+    <div class="confirm-title" style="margin-bottom:6px;">Votre prénom ?</div>
+    <div class="confirm-num" style="margin-bottom:20px;font-size:13px;">Pour qu'on vous appelle quand c'est prêt !</div>
+    <div id="prenomDisplay" style="font-size:32px;font-weight:700;min-height:52px;color:#E8602C;margin-bottom:16px;border-bottom:2px solid #333;padding-bottom:8px;text-align:center;letter-spacing:3px;">|</div>
+    <div id="prenomKeyboard" style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:14px;"></div>
+    <div style="display:flex;gap:10px;margin-top:4px;">
+      <button onclick="prenomDelete()" style="flex:1;padding:12px;background:#222;border:1px solid #333;border-radius:10px;color:#aaa;font-size:18px;cursor:pointer;">⌫</button>
+      <button onclick="prenomClear()" style="flex:1;padding:12px;background:#222;border:1px solid #333;border-radius:10px;color:#aaa;font-size:13px;font-weight:600;cursor:pointer;">Effacer</button>
+      <button onclick="prenomConfirm()" style="flex:2;padding:12px;background:#E8602C;border:none;border-radius:10px;color:white;font-size:15px;font-weight:700;cursor:pointer;">Valider →</button>
+    </div>
+    <button onclick="closePrenomOverlay()" style="margin-top:12px;background:none;border:none;color:#555;font-size:13px;cursor:pointer;text-decoration:underline;">Passer sans prénom</button>
+  </div>
+</div>
+
+<!-- ======= CONFIRMATION ======= -->
+<div class="confirm-overlay" id="confirmOverlay">
+  <div class="confirm-box">
+    <span class="confirm-icon" id="confirmIcon">✅</span>
+    <div class="confirm-title" id="confirmTitle">Commande confirmée !</div>
+    <div class="confirm-num" id="confirmNum"></div>
+    <div class="confirm-pay" id="confirmPay"></div>
+    <button class="confirm-close" onclick="closeConfirm()">Nouvelle commande</button>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   DONNÉES DU MENU — CHEZ ANNA
+   ✏️  Pour modifier un prix : changez la valeur "price"
+   🖼️  Pour ajouter une photo : changez "emoji" par une vraie URL dans item-img src
+   ➕  Pour ajouter un article : copiez un objet {} dans la bonne catégorie
+   ============================================================ */
+
+const MENU = [
+  {
+    id: "sandwichs",
+    name: "Sandwichs",
+    icon: "🥖",
+    items: [
+      // ---- SANDWICHS ----
+      {
+        id: "s1", name: "Le Classic", price: 6.50,
+        img: "https://images.unsplash.com/photo-1553979459-d2229ba7433b?w=400&q=80",
+        desc: "Pain maison, poulet grillé, salade, tomate, oignon",
+        // Options "En menu" ou "Seul"
+        menuOption: true,
+        // Ingrédients retirables
+        removable: ["Salade","Tomate","Oignon","Cornichons"],
+        // Choix sauces
+        sauces: ["Ketchup","Mayonnaise","Sauce blanche","Harissa","Moutarde","BBQ","Algérienne"]
+      },
+      {
+        id: "s2", name: "Le Poulet Épicé", price: 7.00,
+        img: "https://images.unsplash.com/photo-1626082927389-6cd097cdc6ec?w=400&q=80",
+        desc: "Pain chapati, poulet mariné épicé, salade, tomate, sauce maison",
+        menuOption: true,
+        removable: ["Salade","Tomate","Oignon","Piment"],
+        sauces: ["Ketchup","Mayonnaise","Sauce blanche","Harissa","Algérienne"]
+      },
+      {
+        id: "s3", name: "Le Végé", price: 6.00,
+        img: "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=400&q=80",
+        desc: "Pain complet, falafel, salade, tomate, concombre, sauce yaourt",
+        menuOption: true,
+        removable: ["Salade","Tomate","Concombre","Oignon"],
+        sauces: ["Sauce yaourt","Harissa","Tahini","Ketchup"]
+      },
+      {
+        id: "s4", name: "Le Fromage Fondu", price: 7.50,
+        img: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=400&q=80",
+        desc: "Pain ciabatta, viande hachée, cheddar fondu, oignons caramélisés",
+        menuOption: true,
+        hasCooking: true,
+        removable: ["Oignon caramélisé","Cornichons","Moutarde"],
+        sauces: ["Ketchup","Mayonnaise","BBQ","Sauce burger"]
+      },
+      {
+        id: "s5", name: "Le Tuna", price: 6.50,
+        img: "https://images.unsplash.com/photo-1485704686097-ed47f7263ca4?w=400&q=80",
+        desc: "Pain baguette, thon, maïs, salade, tomate, olives",
+        menuOption: true,
+        removable: ["Maïs","Olives","Oignon","Tomate"],
+        sauces: ["Mayonnaise","Ketchup","Sauce blanche","Harissa"]
+      },
+      {
+        id: "s6", name: "Le Merguez", price: 7.50,
+        img: "https://images.unsplash.com/photo-1597290282695-edc43d0e7129?w=400&q=80",
+        desc: "Pain maison, 2 merguez grillées, frites maison, harissa",
+        menuOption: true,
+        removable: ["Oignon","Frites (dans le sandwich)","Harissa"],
+        sauces: ["Harissa","Ketchup","Mayonnaise","Moutarde","Sauce blanche"]
+      },
+    ]
+  },
+  {
+    id: "menus",
+    name: "Menus",
+    icon: "🍱",
+    items: [
+      // ---- MENUS ----
+      {
+        id: "m1", name: "Menu Classic", price: 10.50,
+        img: "https://images.unsplash.com/photo-1550547660-d9450f859349?w=400&q=80",
+        desc: "Sandwich Classic + Frites + Boisson au choix",
+        menuOption: false,
+        removable: [],
+        sauces: [],
+        extras: ["Boisson: Coca-Cola","Boisson: Fanta Orange","Boisson: Fanta Citron","Boisson: Ice Tea","Boisson: Eau plate","Boisson: Jus d'orange"]
+      },
+      {
+        id: "m2", name: "Menu Épicé", price: 11.00,
+        img: "https://images.unsplash.com/photo-1626082927389-6cd097cdc6ec?w=400&q=80",
+        desc: "Sandwich Poulet Épicé + Frites + Boisson au choix",
+        menuOption: false,
+        removable: [],
+        sauces: [],
+        extras: ["Boisson: Coca-Cola","Boisson: Fanta Orange","Boisson: Fanta Citron","Boisson: Ice Tea","Boisson: Eau plate","Boisson: Jus d'orange"]
+      },
+      {
+        id: "m3", name: "Menu Merguez", price: 12.00,
+        img: "https://images.unsplash.com/photo-1597290282695-edc43d0e7129?w=400&q=80",
+        desc: "Sandwich Merguez + Frites maison + Boisson au choix",
+        menuOption: false,
+        removable: [],
+        sauces: [],
+        extras: ["Boisson: Coca-Cola","Boisson: Fanta Orange","Boisson: Fanta Citron","Boisson: Ice Tea","Boisson: Eau plate","Boisson: Jus d'orange"]
+      },
+      {
+        id: "m4", name: "Menu Végé", price: 10.00,
+        img: "https://images.unsplash.com/photo-1540914124281-342587941389?w=400&q=80",
+        desc: "Sandwich Végé + Frites + Boisson au choix",
+        menuOption: false,
+        removable: [],
+        sauces: [],
+        extras: ["Boisson: Coca-Cola","Boisson: Fanta Orange","Boisson: Ice Tea","Boisson: Eau plate","Boisson: Jus d'orange"]
+      },
+    ]
+  },
+  {
+    id: "sides",
+    name: "Accompagnements",
+    icon: "🍟",
+    items: [
+      // ---- SIDES ----
+      {
+        id: "a1", name: "Frites Maison", price: 3.00,
+        img: "https://images.unsplash.com/photo-1630384060421-cb20d0e0649d?w=400&q=80",
+        desc: "Frites maison généreuses, sel et épices",
+        menuOption: false,
+        removable: [],
+        sauces: ["Ketchup","Mayonnaise","Sauce blanche","Harissa","BBQ"]
+      },
+      {
+        id: "a2", name: "Nuggets (6 pcs)", price: 4.00,
+        img: "https://images.unsplash.com/photo-1562802378-063ec186a863?w=400&q=80",
+        desc: "6 nuggets de poulet croustillants",
+        menuOption: false,
+        removable: [],
+        sauces: ["Ketchup","Mayonnaise","Sauce blanche","BBQ","Miel-moutarde"]
+      },
+      {
+        id: "a3", name: "Salade César", price: 4.50,
+        img: "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=400&q=80",
+        desc: "Salade romaine, croûtons, parmesan, sauce César",
+        menuOption: false,
+        removable: ["Croûtons","Parmesan","Anchois"],
+        sauces: []
+      },
+    ]
+  },
+  {
+    id: "boissons",
+    name: "Boissons",
+    icon: "🥤",
+    items: [
+      // ---- BOISSONS ----
+      // ✏️ Modifiez les prix ici
+      { id: "b1", name: "Coca-Cola 33cl", price: 2.50, img: "https://images.unsplash.com/photo-1622483767028-3f66f32aef97?w=400&q=80", desc: "La classique pétillante", menuOption: false, removable: [], sauces: [] },
+      { id: "b2", name: "Fanta Orange 33cl", price: 2.50, img: "https://images.unsplash.com/photo-1600271886742-f049cd451bba?w=400&q=80", desc: "Saveur orange pétillante", menuOption: false, removable: [], sauces: [] },
+      { id: "b3", name: "Fanta Citron 33cl", price: 2.50, img: "https://images.unsplash.com/photo-1556679343-c7306c1976bc?w=400&q=80", desc: "Saveur citron pétillante", menuOption: false, removable: [], sauces: [] },
+      { id: "b4", name: "Ice Tea Pêche", price: 2.50, img: "https://images.unsplash.com/photo-1499638673689-79a0b5115d87?w=400&q=80", desc: "Thé glacé saveur pêche", menuOption: false, removable: [], sauces: [] },
+      { id: "b5", name: "Eau plate 50cl", price: 1.50, img: "https://images.unsplash.com/photo-1548839140-29a749e1cf4d?w=400&q=80", desc: "Eau minérale naturelle", menuOption: false, removable: [], sauces: [] },
+      { id: "b6", name: "Eau gazeuse 50cl", price: 1.50, img: "https://images.unsplash.com/photo-1559839914-17aae19cec71?w=400&q=80", desc: "Eau pétillante", menuOption: false, removable: [], sauces: [] },
+      { id: "b7", name: "Jus d'orange frais", price: 3.50, img: "https://images.unsplash.com/photo-1600271886742-f049cd451bba?w=400&q=80", desc: "Pressé à la commande", menuOption: false, removable: [], sauces: [] },
+      { id: "b8", name: "Café", price: 1.50, img: "https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=400&q=80", desc: "Expresso serré", menuOption: false, removable: [], sauces: [] },
+    ]
+  },
+  {
+    id: "desserts",
+    name: "Desserts",
+    icon: "🍰",
+    items: [
+      // ---- DESSERTS ----
+      { id: "d1", name: "Baklava (2 pcs)", price: 3.00, img: "https://images.unsplash.com/photo-1519915028121-7d3463d20b13?w=400&q=80", desc: "Pâtisserie orientale au miel et pistaches", menuOption: false, removable: [], sauces: [] },
+      { id: "d2", name: "Brownie Maison", price: 3.50, img: "https://images.unsplash.com/photo-1606313564200-e75d5e30476c?w=400&q=80", desc: "Brownie chocolat fondant, noix", menuOption: false, removable: ["Noix"], sauces: [] },
+      { id: "d3", name: "Crème Caramel", price: 3.00, img: "https://images.unsplash.com/photo-1488477181946-6428a0291777?w=400&q=80", desc: "Maison, onctueuse et légère", menuOption: false, removable: [], sauces: [] },
+      { id: "d4", name: "Cornet Glace", price: 2.50, img: "https://images.unsplash.com/photo-1501443762994-82bd5dace89a?w=400&q=80", desc: "Parfums: Vanille, Chocolat, Fraise, Pistache", menuOption: false, removable: [],
+        sauces: [],
+        extras: ["Parfum: Vanille","Parfum: Chocolat","Parfum: Fraise","Parfum: Pistache","Parfum: Caramel"]
+      },
+    ]
+  }
+];
+
+/* ============================================================
+   ÉTAT DE L'APPLICATION
+============================================================ */
+let cart = [];
+let orders = [];
+let orderCounter = 1;
+let modalItem = null;
+let modalQty = 1;
+let selectedOption = null;
+let selectedRemovals = [];
+let selectedSauce = null;
+let selectedExtras = [];
+let selectedCooking = null;
+let pendingPayMethod = null;
+
+/* ============================================================
+   RENDU SIDEBAR + MENU
+============================================================ */
+function renderAll() {
+  // Sidebar
+  const sidebar = document.getElementById('sidebar');
+  sidebar.innerHTML = MENU.map(cat => `
+    <button class="cat-btn" id="cat-${cat.id}" onclick="scrollToCategory('${cat.id}')">
+      <span class="cat-icon">${cat.icon}</span>${cat.name}
+    </button>
+  `).join('');
+
+  // Menu
+  const menuArea = document.getElementById('menuArea');
+  menuArea.innerHTML = MENU.map(cat => `
+    <div id="section-${cat.id}">
+      <div class="category-title">${cat.icon} ${cat.name}</div>
+      <div class="items-grid">
+        ${cat.items.map(item => `
+          <div class="item-card" onclick="openModal('${item.id}')">
+            <div class="item-img-wrap">
+              <img class="item-img" src="${item.img}" alt="${item.name}" loading="lazy" onerror="this.parentElement.innerHTML='<div class=item-img-fallback>${item.name[0]}</div>'">
+            </div>
+            <div class="item-body">
+              <div class="item-name">${item.name}</div>
+              <div class="item-desc">${item.desc}</div>
+              <div class="item-footer">
+                <div class="item-price">${formatPrice(item.price)}</div>
+                <button class="item-add-btn" onclick="quickAdd(event,'${item.id}')">+</button>
+              </div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `).join('');
+
+  // Observer pour activer la catégorie dans la sidebar
+  setupObserver();
+}
+
+function scrollToCategory(catId) {
+  const el = document.getElementById('section-' + catId);
+  if (el) el.scrollIntoView({ behavior: 'smooth' });
+}
+
+function setupObserver() {
+  const opts = { root: document.getElementById('menuArea'), rootMargin: '0px 0px -60% 0px', threshold: 0 };
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        const id = e.target.id.replace('section-', '');
+        document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+        const btn = document.getElementById('cat-' + id);
+        if (btn) btn.classList.add('active');
+      }
+    });
+  }, opts);
+  MENU.forEach(cat => {
+    const el = document.getElementById('section-' + cat.id);
+    if (el) observer.observe(el);
+  });
+}
+
+/* ============================================================
+   MODAL PERSONNALISATION
+============================================================ */
+function getItemById(id) {
+  for (const cat of MENU) {
+    const found = cat.items.find(i => i.id === id);
+    if (found) return found;
+  }
+  return null;
+}
+
+function openModal(itemId) {
+  modalItem = getItemById(itemId);
+  if (!modalItem) return;
+  modalQty = 1;
+  selectedOption = modalItem.menuOption ? 'seul' : null;
+  selectedRemovals = [];
+  selectedSauce = modalItem.sauces.length > 0 ? modalItem.sauces[0] : null;
+  selectedExtras = [];
+  selectedCooking = modalItem.hasCooking ? 'À point' : null;
+  renderModal();
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function renderModal() {
+  const item = modalItem;
+  const basePrice = item.price;
+  const menuPrice = basePrice + 3.50; // Prix "En menu" = base + 3,50€  ✏️ Modifiable ici
+
+  let html = `
+    <div class="modal-img-wrap">
+      <img class="modal-img-photo" src="${item.img}" alt="${item.name}" onerror="this.style.display='none'">
+    </div>
+    <div class="modal-body">
+      <div class="modal-name">${item.name}</div>
+      <div class="modal-desc">${item.desc}</div>
+  `;
+
+  // Option Seul / En Menu
+  if (item.menuOption) {
+    html += `
+      <div class="modal-section">
+        <div class="modal-section-title">📦 Formule</div>
+        <div class="option-group">
+          <div class="option-chip ${selectedOption==='seul'?'selected':''}" onclick="selectOption('seul')">
+            Seul — ${formatPrice(basePrice)}
+          </div>
+          <div class="option-chip ${selectedOption==='menu'?'selected':''}" onclick="selectOption('menu')">
+            En Menu (+ Frites + Boisson) — ${formatPrice(menuPrice)}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  // Extras (boissons dans les menus, parfums glaces…)
+  if (item.extras && item.extras.length > 0) {
+    html += `
+      <div class="modal-section">
+        <div class="modal-section-title">🎯 Votre choix</div>
+        <div class="option-group">
+          ${item.extras.map(e => `
+            <div class="option-chip ${selectedExtras.includes(e)?'selected':''}" onclick="toggleExtra('${e}')">
+              ${e.split(': ')[1] || e}
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  // Cuisson (viande)
+  if (item.hasCooking) {
+    const cuissons = ['Saignant','À point','Bien cuit'];
+    html += `
+      <div class="modal-section">
+        <div class="modal-section-title">🥩 Cuisson</div>
+        <div class="option-group">
+          ${cuissons.map(c => `
+            <div class="option-chip ${selectedCooking===c?'selected':''}" onclick="selectCooking('${c}')">
+              ${c}
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  // Retirer des ingrédients
+  if (item.removable && item.removable.length > 0) {
+    html += `
+      <div class="modal-section">
+        <div class="modal-section-title">🚫 Retirer des ingrédients</div>
+        <div class="option-group">
+          ${item.removable.map(r => `
+            <div class="option-chip remove-chip ${selectedRemovals.includes(r)?'selected':''}" onclick="toggleRemoval('${r}')">
+              Sans ${r}
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  // Sauces
+  if (item.sauces && item.sauces.length > 0) {
+    html += `
+      <div class="modal-section">
+        <div class="modal-section-title">🥫 Sauce</div>
+        <div class="option-group">
+          ${item.sauces.map(s => `
+            <div class="option-chip ${selectedSauce===s?'selected':''}" onclick="selectSauce('${s}')">
+              ${s}
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  // Quantité + Bouton ajouter
+  const currentPrice = (selectedOption === 'menu') ? basePrice + 3.50 : basePrice;
+  html += `
+      <div class="modal-footer">
+        <div class="modal-qty">
+          <button class="modal-qty-btn" onclick="changeQty(-1)">−</button>
+          <span class="modal-qty-val" id="modalQtyVal">${modalQty}</span>
+          <button class="modal-qty-btn" onclick="changeQty(1)">+</button>
+        </div>
+        <button class="modal-add-btn" onclick="addToCart()">
+          Ajouter — ${formatPrice(currentPrice * modalQty)}
+        </button>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('modalContent').innerHTML = html;
+}
+
+function selectCooking(c) { selectedCooking = c; renderModal(); }
+function selectOption(opt) {
+  selectedOption = opt;
+  renderModal();
+}
+function toggleRemoval(r) {
+  if (selectedRemovals.includes(r)) selectedRemovals = selectedRemovals.filter(x => x !== r);
+  else selectedRemovals.push(r);
+  renderModal();
+}
+function selectSauce(s) {
+  selectedSauce = s;
+  renderModal();
+}
+function toggleExtra(e) {
+  if (selectedExtras.includes(e)) selectedExtras = selectedExtras.filter(x => x !== e);
+  else {
+    // Pour les boissons/parfums on n'en veut qu'un
+    selectedExtras = [e];
+  }
+  renderModal();
+}
+function changeQty(delta) {
+  modalQty = Math.max(1, modalQty + delta);
+  renderModal();
+}
+function closeModal(e) {
+  if (e.target === document.getElementById('modalOverlay')) closeModalDirect();
+}
+function closeModalDirect() {
+  document.getElementById('modalOverlay').classList.remove('open');
+  modalItem = null;
+}
+
+function quickAdd(e, itemId) {
+  e.stopPropagation();
+  const item = getItemById(itemId);
+  if (!item) return;
+  // Ajout rapide sans personnalisation
+  addItemToCart(item, 1, null, [], item.sauces[0] || null, [], item.price);
+}
+
+function addToCart() {
+  if (!modalItem) return;
+  const basePrice = modalItem.price;
+  const unitPrice = (selectedOption === 'menu') ? basePrice + 3.50 : basePrice;
+  addItemToCart(modalItem, modalQty, selectedOption, [...selectedRemovals], selectedSauce, [...selectedExtras], unitPrice, selectedCooking);
+  closeModalDirect();
+}
+
+function addItemToCart(item, qty, option, removals, sauce, extras, unitPrice, cooking) {
+  const cartItem = {
+    id: Date.now() + Math.random(),
+    item, qty, option, removals, sauce, extras, cooking: cooking||null, unitPrice,
+    total: unitPrice * qty
+  };
+  cart.push(cartItem);
+  renderCart();
+  const countEl = document.getElementById('cartCount');
+  countEl.style.transform = 'scale(1.4)';
+  setTimeout(() => countEl.style.transform = '', 200);
+}
+
+/* ============================================================
+   RENDU PANIER
+============================================================ */
+function renderCart() {
+  const itemsEl = document.getElementById('cartItems');
+  const countEl = document.getElementById('cartCount');
+  const totalEl = document.getElementById('cartTotal');
+
+  const totalQty = cart.reduce((s, c) => s + c.qty, 0);
+  const totalAmount = cart.reduce((s, c) => s + c.total, 0);
+
+  countEl.textContent = totalQty;
+  totalEl.textContent = formatPrice(totalAmount);
+
+  if (cart.length === 0) {
+    itemsEl.innerHTML = '<div class="cart-empty"><span>🛒</span>Votre panier est vide</div>';
+    return;
+  }
+
+  itemsEl.innerHTML = cart.map((ci, idx) => `
+    <div class="cart-item">
+      <div class="cart-item-info">
+        <div class="cart-item-name">${ci.item.name}${ci.option === 'menu' ? ' 🍱' : ''}</div>
+        ${ci.cooking ? `<div class="cart-item-opts">🥩 ${ci.cooking}</div>` : ''}
+        ${ci.removals.length ? `<div class="cart-item-mods">⛔ Sans: ${ci.removals.join(', ')}</div>` : ''}
+        ${ci.sauce ? `<div class="cart-item-opts">🥫 ${ci.sauce}</div>` : ''}
+        ${ci.extras.length ? `<div class="cart-item-opts">${ci.extras.map(e => e.split(': ')[1]||e).join(', ')}</div>` : ''}
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
+        <button class="cart-delete" onclick="removeFromCart(${idx})">✕</button>
+        <div class="cart-item-qty">
+          <button class="qty-btn" onclick="changeCartQty(${idx},-1)">−</button>
+          <span class="qty-val">${ci.qty}</span>
+          <button class="qty-btn" onclick="changeCartQty(${idx},1)">+</button>
+        </div>
+        <div class="cart-item-price">${formatPrice(ci.total)}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function removeFromCart(idx) {
+  cart.splice(idx, 1);
+  renderCart();
+}
+function changeCartQty(idx, delta) {
+  cart[idx].qty = Math.max(1, cart[idx].qty + delta);
+  cart[idx].total = cart[idx].unitPrice * cart[idx].qty;
+  renderCart();
+}
+function clearCart() {
+  cart = [];
+  renderCart();
+}
+
+/* ============================================================
+   PRÉNOM
+============================================================ */
+let prenomValue = '';
+const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+
+function buildKeyboard() {
+  const kb = document.getElementById('prenomKeyboard');
+  kb.innerHTML = LETTERS.map(l => `
+    <button onclick="prenomType('${l}')" style="width:44px;height:44px;background:#222;border:1px solid #333;border-radius:8px;color:#F0EDE8;font-size:16px;font-weight:700;cursor:pointer;">${l}</button>
+  `).join('');
+}
+function prenomType(l) { if (prenomValue.length < 12) { prenomValue += l; updatePrenomDisplay(); } }
+function prenomDelete() { prenomValue = prenomValue.slice(0,-1); updatePrenomDisplay(); }
+function prenomClear() { prenomValue = ''; updatePrenomDisplay(); }
+function updatePrenomDisplay() {
+  document.getElementById('prenomDisplay').textContent = prenomValue || '|';
+}
+function askPrenom(method) {
+  if (cart.length === 0) return;
+  pendingPayMethod = method;
+  prenomValue = '';
+  updatePrenomDisplay();
+  buildKeyboard();
+  document.getElementById('prenomOverlay').classList.add('open');
+}
+function closePrenomOverlay() {
+  document.getElementById('prenomOverlay').classList.remove('open');
+  pay(pendingPayMethod, '');
+}
+function prenomConfirm() {
+  document.getElementById('prenomOverlay').classList.remove('open');
+  pay(pendingPayMethod, prenomValue.trim());
+}
+
+/* ============================================================
+   PAIEMENT
+============================================================ */
+async function pay(method, prenom) {
+  if (cart.length === 0) return;
+  const total = cart.reduce((s, c) => s + c.total, 0);
+  const orderData = { items: cart.map(ci => ({...ci})), method, prenom: prenom||'', total };
+
+  document.querySelectorAll('.pay-btn').forEach(b => { b.disabled=true; b.style.opacity='0.5'; });
+  try {
+    const res = await fetch('/api/order', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify(orderData)
+    });
+    const data = await res.json();
+    showConfirm(data.num, total, method, prenom);
+  } catch(e) {
+    showConfirm(orderCounter++, total, method, prenom);
+  } finally {
+    document.querySelectorAll('.pay-btn').forEach(b => { b.disabled=false; b.style.opacity=''; });
+  }
+  clearCart();
+}
+
+function showConfirm(num, total, method, prenom) {
+  document.getElementById('confirmIcon').textContent = prenom ? '👋' : (method==='cash'?'💵':'💳');
+  document.getElementById('confirmTitle').textContent = prenom ? `À tout de suite ${prenom} !` : 'Commande confirmée !';
+  document.getElementById('confirmNum').textContent = `Commande #${num} — ${formatPrice(total)}`;
+  document.getElementById('confirmPay').textContent = method==='cash' ? '💵 Espèces au comptoir' : '💳 Paiement par carte';
+  document.getElementById('confirmOverlay').classList.add('open');
+}
+
+function closeConfirm() {
+  document.getElementById('confirmOverlay').classList.remove('open');
+}
+
+/* ============================================================
+   VUE CUISINE
+============================================================ */
+function openKitchen() {
+  renderKitchenOrders();
+  document.getElementById('kitchenView').classList.add('open');
+}
+function closeKitchen() {
+  document.getElementById('kitchenView').classList.remove('open');
+}
+
+function renderKitchenOrders() {
+  const el = document.getElementById('kitchenOrders');
+  const pending = orders.filter(o => !o.done);
+
+  if (pending.length === 0) {
+    el.innerHTML = '<div class="kitchen-empty">✅ Aucune commande en attente</div>';
+    return;
+  }
+
+  el.innerHTML = pending.map(order => `
+    <div class="kitchen-order-card" id="ko-${order.num}">
+      <div class="kitchen-order-num"># ${order.num}</div>
+      <div class="kitchen-order-time">⏱ ${order.time} — ${order.method === 'cash' ? '💵 Espèces' : '💳 Carte'}</div>
+      ${order.items.map(ci => `
+        <div class="kitchen-line">
+          <div class="kitchen-line-name">
+            <span class="kitchen-line-qty">${ci.qty}x</span>${ci.item.name}${ci.option === 'menu' ? ' (MENU)' : ''}
+          </div>
+          ${ci.removals.length ? `<div class="kitchen-line-mods">⛔ SANS: ${ci.removals.join(' • ')}</div>` : ''}
+          ${ci.sauce ? `<div class="kitchen-line-opts">Sauce: ${ci.sauce}</div>` : ''}
+          ${ci.extras.length ? `<div class="kitchen-line-opts">${ci.extras.map(e=>e.split(': ')[1]||e).join(' • ')}</div>` : ''}
+        </div>
+      `).join('')}
+      <button class="kitchen-done-btn" onclick="markDone(${order.num})">✅ Commande prête</button>
+    </div>
+  `).join('');
+}
+
+function markDone(num) {
+  const o = orders.find(x => x.num === num);
+  if (o) o.done = true;
+  renderKitchenOrders();
+}
+
+/* ============================================================
+   UTILITAIRES
+============================================================ */
+function formatPrice(price) {
+  return price.toFixed(2).replace('.', ',') + ' €';
+}
+
+/* ============================================================
+   INIT
+============================================================ */
+renderAll();
+// Activer la première catégorie par défaut
+setTimeout(() => {
+  const first = document.querySelector('.cat-btn');
+  if (first) first.classList.add('active');
+}, 100);
+</script>
+</body>
+</html>
